@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Local gate before a push to main (no --force, no --no-verify): formatting, vet, the unit and contract tests, the
-# submodule pin, and the headless (server) build. The GUI build runs in CI on all three systems.
+# submodule pin, and the headless (server) build. The GUI build runs in CI on Linux and Windows.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 [ "$(git branch --show-current)" = "main" ] || { echo "gate: branch must be main" >&2; exit 1; }
