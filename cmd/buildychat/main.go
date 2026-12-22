@@ -13,6 +13,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"net/http"
 	"os"
 	"path/filepath"
 
@@ -22,6 +23,7 @@ import (
 	"github.com/buildytech/buildychat-desktop/internal/appid"
 	"github.com/buildytech/buildychat-desktop/internal/runtime"
 	"github.com/buildytech/buildychat-desktop/internal/secrets"
+	"github.com/buildytech/buildychat-desktop/internal/serverclient"
 	"github.com/buildytech/buildychat-desktop/internal/webapp"
 )
 
@@ -60,6 +62,11 @@ func main() {
 		OpenRouter: secrets.OpenRouter{}, OpenRouterBaseURL: os.Getenv("OPENROUTER_BASE_URL"), OpenURL: openURL(func() *application.App { return app }), OpenWindow: openWindow(func() *application.App { return app })})
 	defer rt.Close()
 
+	bridge, err := serverclient.New(serverclient.ConfigFromEnv())
+	if err != nil {
+		log.Fatal(err)
+	}
+
 	app = application.New(application.Options{
 		Name:        appid.Name,
 		Description: "BuildY Chat desktop (buildytech/chat in a Wails window)",
@@ -68,8 +75,10 @@ func main() {
 		Windows: application.WindowsOptions{WebviewUserDataPath: webviewDataDir()},
 		Server:  serverOptions(),
 		Assets: application.AssetOptions{
-			Handler:    webapp.Handler(buildychat.Frontend()),
-			Middleware: rt.Middleware,
+			Handler: webapp.Handler(buildychat.Frontend()),
+			Middleware: func(next http.Handler) http.Handler {
+				return bridge.Middleware(rt.Middleware(next))
+			},
 		},
 	})
 	var mainWindow *application.WebviewWindow
