@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -126,13 +127,16 @@ func (s *Server) export(w http.ResponseWriter, r *http.Request, method string) {
 	}
 	saved, err := s.saver.Save(r.Context(), name, data)
 	if errors.Is(err, ErrCancelled) {
+		log.Printf("runtime export name=%q bytes=%d cancelled", name, len(data))
 		mediaJSON(w, http.StatusOK, obj{"ok": true, "saved": false, "code": "cancelled", "message": "Nothing was saved."})
 		return
 	}
 	if err != nil {
+		log.Printf("runtime export name=%q bytes=%d failed err=%v", name, len(data), err)
 		exportError(w, http.StatusInternalServerError, "export_failed", "The archive could not be saved.")
 		return
 	}
+	log.Printf("runtime export name=%q bytes=%d saved=%q", name, len(data), saved)
 	mediaJSON(w, http.StatusOK, obj{"ok": true, "saved": true, "name": saved, "bytes": len(data)})
 }
 
